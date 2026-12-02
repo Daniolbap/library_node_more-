@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="style/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Google+Sans:ital,opsz,wght@0,17..18,400..700;1,17..18,400..700&display=swap"
+        rel="stylesheet">
+
+    <title>Libros</title>
+</head>
+
+<body>
+    <h1 id="titulo">Biblioteca</h1>
+    <section class="add">
+        <form action="/add" method="POST" id="add" class="biblio">
+
+            <input type="text" name="title" placeholder="Título">
+            <input type="text" name="author" placeholder="Autor">
+            <input type="text" name="genre" placeholder="genre">
+
+            <button type="submit">Agregar libro</button>
+
+
+        </form>
+    </section>
+
+    <script>
+        async function errorHTTP2(respuesta) {
+            const msg = await respuesta.json();
+            console.log(msg.error);
+            document.getElementById("statement").textContent = `El servidor respondió con un error:${msg.error}`;
+
+        }
+
+        const stopin = document.getElementById("add");
+
+        stopin.addEventListener("submit", async (event) => {
+            let libro = {};
+
+            event.preventDefault();
+
+            console.log("Envío cancelado:", event.defaultPrevented);
+            const datos = new FormData(stopin);
+
+            //console.log(datos.get("genre")); console.log(datos.get("title")); console.log(datos.get("author"));
+            let valido = true;
+            for (const [clave, valor] of datos.entries()) {
+                console.log(clave, valor);
+                if (typeof valor !== "string" || valor.trim() == "") {
+                    valido = false;
+
+                }
+                libro[clave] = valor;
+            }
+            console.log(libro);
+            if (valido === true) {
+                console.log("libro valido")
+            } else {
+                console.log("libro invalido")
+            }
+            try {
+                const add = await fetch("/add", {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"// le dice al servidor "Los datos que estoy enviando están en formato JSON."
+                    },
+                    body: JSON.stringify(libro)
+                });
+                if (!add.ok) {
+                    return await errorHTTP2(add);
+
+                }
+                const addRe = await add.json();
+
+                document.getElementById("statement").textContent = `${addRe.mensaje} : ${addRe.libro.title}`;
+                await cargarLibros();
+                stopin.reset();//limpia el 
+            } catch (error) {
+                console.log(error);
+                document.getElementById("statement").textContent = "No se pudo conectar con el servidor";
+
+            }
+
+        })
+
+    </script>
+    <section>
+        <h2 id="statement"></h2>
+    </section>
+
+    <section class="search">
+        <h2 id="buscar">Busca tu libro</h2>
+        <input id="inB" type="search" class="inBs" placeholder="Libro">
+
+        <h2 id="warningSearch"></h2>
+        <section id="list">
+
+       
+    <script>
+        async function showLibros(dataLibros) {
+
+            const agregarBooks = document.getElementById("list");
+            agregarBooks.replaceChildren();
+
+              
+          
+            dataLibros.forEach(book => {
+
+
+
+                const div = document.createElement("div");
+                div.classList.add("libros");
+                const id = document.createElement("p");
+                id.textContent = `id:${book.id}`;
+                div.appendChild(id);
+                const libro = document.createElement("p");
+                libro.textContent = `Titulo:${book.title}`;
+                div.appendChild(libro);
+                const autor = document.createElement("p");
+                autor.textContent = `Autor:${book.author}`;
+                div.appendChild(autor);
+                const genero = document.createElement("p");
+                genero.textContent = `Genero:${book.genre}`;
+                div.appendChild(genero);
+                const button = document.createElement("button");
+                button.textContent = 'Eliminar';
+                button.type = "button";
+                div.appendChild(button);
+                const button2 = document.createElement("button");
+                button2.textContent = 'Modificar';
+                button2.type = "button";
+                div.appendChild(button2);
+                const inputS = document.createElement("input");
+                agregarBooks.appendChild(div);
+                
+            
+                deleteLibros(button, book);
+                changeLibros(button2, book);
+
+
+            })
+
+             if (dataLibros.length === 0) {
+
+                    document.getElementById("warningSearch").textContent = "No se encontro el libro";
+                }else{
+                    
+           document.getElementById("warningSearch").textContent = "";
+                }
+
+            
+        }
+
+        let librosActuales = [];
+        const teclado2 = document.getElementById("inB");
+        function actualizarVistaB() {
+            const toStr = teclado2.value.toLowerCase().trim();
+            console.log(toStr);
+            const libros = librosActuales.filter(n => n.title.toLowerCase().includes(toStr));
+            showLibros(libros);
+        }
+
+        teclado2.addEventListener("input", async (event) => {
+            actualizarVistaB();
+        })
+
+        function deleteLibros(button, book) {
+
+            button.addEventListener("click", async (event) => {
+                try {
+                    button.disabled = true;
+                    const deleteBook = await fetch(`/delete/${book.id}`, {
+                        method: "DELETE"
+                    });
+                    if (!deleteBook.ok) {
+                        return await errorHTTP2(deleteBook);
+                    }
+                    const bookDelete = await deleteBook.json();
+
+                    document.getElementById("statement").textContent = `${bookDelete.mensaje} Libro: ${bookDelete.libro.title}`;
+                    await cargarLibros();
+
+                } catch (error) {
+                    console.log(error);
+                    document.getElementById("statement").textContent = "No se pudo conectar con el servidor";
+                } finally {
+                    button.disabled = false;
+                }
+            });
+        }
+
+        function changeLibros(button2, book) {
+            button2.addEventListener("click", async () => {
+
+                window.location.href = `/edit?id=${book.id}`;
+
+            });
+        }
+
+
+        async function cargarLibros() {
+
+            try {
+                const responseLibros = await fetch("/prueba");
+
+                if (!responseLibros.ok) {
+                    return await errorHTTP2(responseLibros);
+                }
+                const dataLibros = await responseLibros.json();
+
+                showLibros(dataLibros);
+                librosActuales = dataLibros;
+                actualizarVistaB();
+
+            } catch (error) {
+                console.log(error);
+                document.getElementById("statement").textContent = "No se pudo conectar con el servidor";
+            }
+        }
+
+        cargarLibros();
+
+    </script>
+    <section>
+        <h2 id="final2"></h2>
+    </section>
+
+
+    <section class="inpur">
+        <h2 id="Personasr"></h2>
+        <input id="in" type="search" placeholder="Nombre">
+        <p id="lista-personas"></p>
+
+    </section>
+    </section>
+
+    <h1>Todos los libros</h1>
+    <section class="jiji">
+
+        <h2 id="final"></h2>
+    </section>
+    <script>
+        async function probarFetch() {
+            const response = await fetch("/prueba");
+            const data = await response.json();
+            data.forEach(datos => {
+                console.log(datos.title);
+            });
+
+            const elemento = document.getElementById("titulo");
+            // elemento.textContent = ` titulo : ${data[0].title}`;
+            //////agregando un elemeto 
+            const agregarDeElemento = document.getElementById("final");
+            agregarDeElemento.textContent = "";//limpia el contenido 
+
+            data.forEach(datos => {
+
+
+                const div = document.createElement("div");
+                div.classList.add("libro");//añade class "libro" a los div 
+
+                const title = document.createElement("p");
+                title.classList.add("titulo");//agregando un class titulo 
+                title.textContent = `Titulo:${datos.title}`;
+
+                // agregarDeElemento.appendChild(title);
+
+                div.appendChild(title)
+
+                const autor = document.createElement("p");
+                autor.classList.add("autor");
+                autor.textContent = `Autor:${datos.author}`;
+                // agregarDeElemento.appendChild(autor);
+
+                div.appendChild(autor)
+                const genre = document.createElement("p");
+                genre.classList.add("genero");
+                genre.textContent = `Genero:${datos.genre}`;
+                // agregarDeElemento.appendChild(genre);
+
+                div.appendChild(genre)
+                agregarDeElemento.appendChild(div);
+                //console.log(document.querySelectorAll(".libro")); selecciona todas las clases 
+
+
+            });
+
+            const libros = document.querySelectorAll(".libro");
+
+
+            libros.forEach(libro => {
+                const libre = document.querySelector(".libro");
+                //.log(libre.querySelector(".autor").textContent);
+
+                //console.log(libre.textContent);
+
+
+            })
+
+            document.querySelectorAll(".libro").forEach(libro => {
+                // aquí libro representa un libro individual
+                console.log(libro.querySelector(".titulo").textContent)
+            });
+
+
+            //eventlistener y asi 
+
+
+
+            const libro = document.querySelectorAll(".libro");
+
+
+
+            libro.forEach(libros => {
+                libros.addEventListener("click", (evento) => {
+                    //.log(`hiciste click en el ${libros.querySelector(".titulo").textContent}`)
+
+                    //bros.querySelector(".titulo").textContent = "SELECCIONADO";  //cambia el texto
+
+
+                    // console.log(evento.target); el elemento exacto que recibió el click originalmente.
+
+                    console.log(evento.currentTarget);//el elemento al que le agregaste el addEventListener.
+                    console.log(evento.target);
+                    evento.stopPropagation();//Lo que hace es impedir que el evento continúe propagándose hacia los padres.
+
+
+                });
+                agregarDeElemento.addEventListener("click", () => {
+                    console.log("click en el contenedor");
+                });
+
+
+            })
+            /* const formulario = document.getElementById("formulario");
+             formulario.addEventListener("submit", (evento) => {
+                 console.log("se intentó enviar");
+                 evento.preventDefault();
+                 //el formulario ya no obliga al navegador a navegar/recargar
+                 const input = formulario.querySelector("input").value;
+ 
+                 console.log(input);
+             });*/
+
+            ////////////////fetch()
+
+            // console.log(JSON.stringify(datos));//stringify convierte el ebjeto a un json normal 
+            console.log("enviando datos");
+
+        }
+
+
+
+
+        probarFetch();
+        //const elemento = document.getElementById("titulo")
+        // elemento.textContent = "poop"; utiliz dom cambia el html
+        // console.log(elemento.textContent);
+    </script>
+
+
+</body>
+
+</html>
