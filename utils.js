@@ -22,9 +22,4 @@ export function prepararLibro(title, author, genre) {
   };
 }
 
-export function prepararnombre(nombre) {
-  nombre = nombre.trim();
-
-  return nombre.charAt(0).toUpperCase() + nombre.slice(1);
-}
 

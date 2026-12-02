@@ -3,7 +3,6 @@ import db from "../db.js"; // ../ subir una carpeta
 import {
   prepararLibro,
   comprobarLibroAutor,
-  prepararnombre,
 } from "../utils.js";
 
 const router = express.Router();
@@ -156,8 +155,6 @@ router.patch("/edit", async (req, res) => {
 
 
 
-
-
 router.get("/prueba", async (req, res) => {
   try {
     const result = await db.query("SELECT * FROM books");
@@ -168,14 +165,7 @@ router.get("/prueba", async (req, res) => {
       });
     }
 
-    console.log(result.rowCount);
-
-    return res.status(200).json({
-      mensaje: "libros se muestran correctamente ",
-      libro: result.rows[0],
-      libros: result.rows,
-    });
-
+    res.json(result.rows);
   } catch (error) {
     console.error(error);
     res.status(500).json({
@@ -183,5 +173,7 @@ router.get("/prueba", async (req, res) => {
     });
   }
 });
+
+
 
 export default router;
